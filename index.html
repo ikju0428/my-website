@@ -167,7 +167,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <div class="row"><b>카메라</b><select id="camSel" style="flex:1;min-height:40px;border-radius:12px;border:0;padding:0 10px;font:inherit;color:#3a3550;box-shadow:0 3px 10px rgba(40,30,80,.1)"><option value="">기본 카메라</option></select></div>
   <p id="camInfo" class="note"></p>
   <p id="caps">카메라·음성 인식 확인 중…</p>
-  <p class="note" style="opacity:.7">버전 12.17-이름 부르기 보완2</p><p class="note">휴대폰 화면 안의 버튼을 눌러 실제처럼 써 볼 수 있어요. 카메라나 마이크를 쓸 수 없는 환경에서는 강아지를 마우스로 문지르거나 마이크 버튼을 길게 눌렀다 떼면 성공한 것처럼 반응해요.</p>
+  <p class="note" style="opacity:.7">버전 12.17-이름 부르기 보완3</p><p class="note">휴대폰 화면 안의 버튼을 눌러 실제처럼 써 볼 수 있어요. 카메라나 마이크를 쓸 수 없는 환경에서는 강아지를 마우스로 문지르거나 마이크 버튼을 길게 눌렀다 떼면 성공한 것처럼 반응해요.</p>
 </div>
 
 <script>
@@ -391,20 +391,20 @@ function lev(a,b){const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;
 /* 등록한 이름과 비슷하게 들리면 인정해요 (자모 단위로 비교) */
 function nameHeard(text){const n=jamo((S.name||'').replace(/\s/g,''));if(!n)return false;const t=jamo(text.replace(/\s/g,''));if(t.includes(n))return true;
   for(let i=0;i<=Math.max(0,t.length-n.length);i++){if(lev(t.substr(i,n.length+1),n)<=Math.max(1,Math.floor(n.length*.34)))return true;}return false;}
-function bindMic(el,onSuccess){let rec=null,heard=false,failed=false,t0=0,down=false,decided=true;
+function bindMic(el,onSuccess){let autoUp=0,rec=null,heard=false,failed=false,t0=0,down=false,decided=true;
   /* 이름이 들리면 바로 성공, 음성 인식이 이름을 못 알아들어도 0.6초 이상 길게 눌렀다 떼면 성공으로 처리해 시연이 끊기지 않게 해요 */
   const decide=held=>{if(decided)return;decided=true;if(heard||held>600)onSuccess();else{const h=document.querySelector('#screen .hint');if(h){const o=h.textContent;h.textContent='조금 더 길게 눌러 주세요';setTimeout(()=>{if(h.isConnected)h.textContent=o;},1600);}}};
-  const start=e=>{e.preventDefault();if(down&&performance.now()-t0<8000)return;try{rec&&rec.abort();}catch(_){}down=true;heard=false;failed=false;decided=false;t0=performance.now();el.classList.add('on');
+  const start=e=>{e.preventDefault();if(down&&performance.now()-t0<8000)return;try{rec&&rec.abort();}catch(_){}down=true;heard=false;failed=false;decided=false;t0=performance.now();el.classList.add('on');clearTimeout(autoUp);autoUp=setTimeout(()=>{if(down)end();},4000);
     if(!srBroken){try{rec=new SR();rec.lang='ko-KR';rec.interimResults=true;rec.continuous=true;
       rec.onresult=ev=>{for(const r of ev.results){if(nameHeard(r[0].transcript))heard=true;}};
       rec.onerror=ev=>{if(['not-allowed','service-not-allowed','audio-capture','network'].includes(ev.error)){failed=true;srBroken=true;caps();}};
       rec.start();}catch(err){srBroken=true;caps();}}};
   /* 손을 떼면 음성 인식이 끝난 뒤 판정해요. 이름이 들렸으면 성공, 음성 인식을 쓸 수 없는 환경이면 길게 누른 것만으로 성공 */
-  const end=()=>{if(!down)return;down=false;el.classList.remove('on');const held=performance.now()-t0;
+  const end=()=>{if(!down)return;down=false;clearTimeout(autoUp);el.classList.remove('on');const held=performance.now()-t0;
     if(rec&&!srBroken){rec.onend=()=>setTimeout(()=>decide(held),50);try{rec.stop();}catch(e){}setTimeout(()=>decide(held),1500);}
     else setTimeout(()=>decide(held),300);};
-  el.addEventListener('pointerdown',start);window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);window.addEventListener('blur',end);el.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter')start(e);});el.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')end();});
-  const prevLeave=leaveFn;leaveFn=()=>{window.removeEventListener('pointerup',end);window.removeEventListener('pointercancel',end);window.removeEventListener('blur',end);try{rec&&rec.abort();}catch(e){}prevLeave&&prevLeave();};}
+  el.addEventListener('pointerdown',start);window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);el.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter')start(e);});el.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')end();});
+  const prevLeave=leaveFn;leaveFn=()=>{window.removeEventListener('pointerup',end);window.removeEventListener('pointercancel',end);try{rec&&rec.abort();}catch(e){}prevLeave&&prevLeave();};}
 let reacting=false;
 function reactCall(){if(reacting)return;reacting=true;idleGen++;const p=P.main;
   setShadow(null,true);
